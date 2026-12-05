@@ -1,26 +1,25 @@
-# mini-rag
+# syunik_backend
 
-TypeScript RAG project: Voyage embeddings + Postgres/pgvector + Claude for answers.
+NestJS 12 backend (ESM, "type": "module"), Prisma 6, PostgreSQL, Vitest.
+Global ValidationPipe uses whitelist + transform + forbidNonWhitelisted.
 
 ## Commands
-- `docker compose up -d`  start Postgres
-- `npm run ingest`        index docs/*.md
-- `npm run ask -- "..."`  ask a question
+- `npm run start:dev`   start development server
+- `npm run build`       compile project (nest build)
+- `npm run db:seed`     seed database (tsx prisma/seed.ts)
+- `npm run test`        run unit tests (vitest run)
+- `npm run lint`        run linter (oxlint --type-aware src/ test/)
+- `bash scripts/smoke.sh` run end-to-end smoke tests
 
-## Structure
-- `src/lib.ts`     embed(), chunkMarkdown(), db pool
-- `src/config.ts`  ALL tunable RAG settings (chunk size, topK, tiers). Change settings here only.
-- `src/ingest.ts`, `src/ask.ts`  entry points
-- `schema.sql`     table + HNSW index (VECTOR(1024))
-
-## Conventions
-- TypeScript strict, ESM, no new dependencies without asking.
-- Model names live in `src/config.ts`; never hardcode them elsewhere.
-- Changing the embedding model requires re-running ingest and matching VECTOR(n).
-
-## Working rules (save tokens)
-- Make only the change I ask for. Do not refactor or reformat other code.
-- Show diffs or changed functions only, not whole files.
-- Keep explanations to a few sentences unless I ask for detail.
-- Read only the files needed for the task; do not scan the whole repo.
-- Do not touch `docs/`, `node_modules/`, lockfiles, or `.env`.
+## Architecture & Conventions
+- All relative imports must end with `.js`.
+- Integer IDs throughout (Prisma `autoincrement()`, DTO `ParseIntPipe`).
+- Coordinates are named `latitude` / `longitude`.
+- English/Armenian columns `xxxEn` / `xxxHy`. Use helpers `pick`, `pickOpt`, `pickList` from `src/common/lang.ts`. `?lang=en|hy` (default: `en`), Armenian falls back to English.
+- Feature folder pattern: `<name>.controller.ts`, `<name>.service.ts`, `<name>.module.ts`, `dto/`.
+- Every query/body field must be explicitly declared and decorated in a DTO (`whitelist` + `forbidNonWhitelisted`).
+- Seeds: `prisma/seed-*.ts` export a function called from `prisma/seed.ts`; must be re-runnable (upsert / deleteMany+createMany).
+- Admin routes: `@ApiBearerAuth()` + `@UseGuards(AdminGuard)` from `src/auth/admin.guard.js`.
+- Public POST routes: `ThrottlerGuard` + `@Throttle` (own `ThrottlerModule.forRoot` in the module).
+- Do not change response shape of any existing endpoint (website and mobile app use them). Adding fields is fine.
+- Modules: cities, places (+ map markers), history, road, contact, settings, shop, auth, trips.

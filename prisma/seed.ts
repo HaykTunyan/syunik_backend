@@ -1,7 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import { seedPlaces } from './seed-places.js';
 import { seedHistory } from './seed-history.js';
+import { seedRoad } from './seed-road.js';
+import { seedSettings } from './seed-settings.js';
 import { seedShop } from './seed-shop.js';
+import { seedTrips } from './seed-trips.js';
+import { seedRestaurants } from './seed-restaurants.js';
 
 const prisma = new PrismaClient();
 
@@ -247,7 +251,11 @@ async function main() {
     await seedKapan();
     await seedPlaces(prisma);
     await seedHistory(prisma);
+    await seedRoad(prisma);
+    await seedSettings(prisma);
     await seedShop(prisma);
+    await seedTrips(prisma);
+    await seedRestaurants(prisma);
     console.log('Seed finished');
 }
 

@@ -38,10 +38,15 @@ model City {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  places      Place[]
-  hotels      Hotel[]
-  attractions CityAttraction[]
-  links       CityLink[]
+  isStartPoint Boolean @default(false)
+
+  places       Place[]
+  hotels       Hotel[]
+  attractions  CityAttraction[]
+  links        CityLink[]
+  curatedTrips CuratedTrip[]
+  restaurants  Restaurant[]
+  itineraries  Itinerary[]
 }
 
 enum PlaceCategory {
@@ -59,31 +64,38 @@ enum PlaceCategory {
 }
 
 model Place {
-  id            Int           @id @default(autoincrement())
-  slug          String        @unique
-  nameEn        String
-  nameHy        String?
-  shortEn       String
-  shortHy       String?
-  category      PlaceCategory @default(OTHER)
-  icon          String?
-  image         String?
-  locationEn    String?
-  locationHy    String?
-  descriptionEn String?
-  descriptionHy String?
-  altitudeM     Int?
-  latitude      Float?
-  longitude     Float?
-  featured      Boolean       @default(false)
-  mostVisited   Boolean       @default(false)
-  historical    Boolean       @default(false)
-  sortOrder     Int           @default(0)
-  published     Boolean       @default(true)
-  city          City?         @relation(fields: [cityId], references: [id])
-  cityId        Int?
+  id              Int           @id @default(autoincrement())
+  slug            String        @unique
+  nameEn          String
+  nameHy          String?
+  shortEn         String
+  shortHy         String?
+  category        PlaceCategory @default(OTHER)
+  icon            String?
+  image           String?
+  locationEn      String?
+  locationHy      String?
+  descriptionEn   String?
+  descriptionHy   String?
+  altitudeM       Int?
+  latitude        Float?
+  longitude       Float?
+  featured        Boolean       @default(false)
+  mostVisited     Boolean       @default(false)
+  historical      Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  published       Boolean       @default(true)
+  visitMinutes    Int?
+  priority        Int           @default(3)
+  bestMonths      Int[]         @default([])
+  isStartPoint    Boolean       @default(false)
+  plannerReviewed Boolean       @default(false)
+  city            City?         @relation(fields: [cityId], references: [id])
+  cityId          Int?
 
   heritageCards HeritageCard[]
+  tripStops     CuratedTripStop[]
+  interests     PlaceInterest[]
 
   @@index([cityId])
 }
@@ -159,7 +171,6 @@ model CityLink {
   cityId    Int
 }
 
-
 model RoadSection {
   id        Int     @id @default(autoincrement())
   slug      String  @unique
@@ -193,7 +204,6 @@ model RoadTip {
   sortOrder Int     @default(0)
 }
 
-
 model ContactMessage {
   id        Int      @id @default(autoincrement())
   name      String
@@ -212,21 +222,20 @@ model SiteSetting {
   isPublic Boolean @default(true)
 }
 
-
 enum Role {
   USER
   ADMIN
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
   name         String?
   passwordHash String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
+  role         Role        @default(USER)
+  createdAt    DateTime    @default(now())
+  savedTrips   SavedTrip[]
 }
-
 
 enum OrderStatus {
   NEW
@@ -258,7 +267,7 @@ model Product {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  orderItems    OrderItem[]
+  orderItems OrderItem[]
 }
 
 model Order {
@@ -276,7 +285,7 @@ model Order {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
-  items        OrderItem[]
+  items OrderItem[]
 
   @@index([status, createdAt])
 }
@@ -291,4 +300,239 @@ model OrderItem {
   size           String
   quantity       Int
   unitPriceMinor Int
+}
+
+model CuratedTrip {
+  id            Int      @id @default(autoincrement())
+  slug          String   @unique
+  titleEn       String
+  titleHy       String?
+  subtitleEn    String?
+  subtitleHy    String?
+  descriptionEn String
+  descriptionHy String?
+  image         String?
+  timeAvailable String
+  durationHours Float
+  distanceKm    Float
+  interests     String[] @default([])
+  city          City?    @relation(fields: [cityId], references: [id])
+  cityId        Int?
+  featured      Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  stops CuratedTripStop[]
+
+  @@index([cityId])
+}
+
+model CuratedTripStop {
+  id                     Int         @id @default(autoincrement())
+  trip                   CuratedTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId                 Int
+  place                  Place?      @relation(fields: [placeId], references: [id])
+  placeId                Int?
+  customNameEn           String?
+  customNameHy           String?
+  dayNumber              Int         @default(1)
+  stopOrder              Int
+  recommendedDurationMin Int         @default(60)
+  travelFromPrevKm       Float       @default(0)
+  travelFromPrevMin      Int         @default(0)
+  noteEn                 String?
+  noteHy                 String?
+
+  @@index([tripId])
+  @@index([placeId])
+}
+
+model SavedTrip {
+  id                   Int      @id @default(autoincrement())
+  shareCode            String   @unique
+  title                String
+  timeAvailable        String
+  interests            String[] @default([])
+  pace                 String   @default("BALANCED")
+  startName            String
+  startLatitude        Float?
+  startLongitude       Float?
+  totalDistanceKm      Float
+  estimatedDurationMin Int
+  itinerary            Json
+  userId               Int?
+  user                 User?    @relation(fields: [userId], references: [id])
+  createdAt            DateTime @default(now())
+
+  @@index([shareCode])
+  @@index([userId])
+}
+
+enum Interest {
+  NATURE
+  HISTORY
+  ADVENTURE
+  FOOD
+  PHOTOGRAPHY
+  CULTURE
+  RELAXATION
+}
+
+model PlaceInterest {
+  id       Int      @id @default(autoincrement())
+  place    Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  placeId  Int
+  interest Interest
+  weight   Int      @default(2)
+
+  @@unique([placeId, interest])
+  @@index([placeId])
+}
+
+model Restaurant {
+  id                Int      @id @default(autoincrement())
+  slug              String   @unique
+  nameEn            String
+  nameHy            String?
+  shortEn           String?
+  shortHy           String?
+  descriptionEn     String?
+  descriptionHy     String?
+  cuisineEn         String?
+  cuisineHy         String?
+  cuisines          String[] @default([])
+  dietaryOptions    String[] @default([])
+  tags              String[] @default([])
+  signatureDishesEn String[] @default([])
+  signatureDishesHy String[] @default([])
+  addressEn         String?
+  addressHy         String?
+  streetEn          String?
+  streetHy          String?
+  regionEn          String   @default("Syunik")
+  regionHy          String?  @default("Սյունիք")
+  phone             String?
+  website           String?
+  instagram         String?
+  bookingUrl        String?
+  menuUrl           String?
+  image             String?
+  images            String[] @default([])
+  openingHours      Json?
+  openingHoursEn    String?
+  openingHoursHy    String?
+  city              City     @relation(fields: [cityId], references: [id])
+  cityId            Int
+  latitude          Float
+  longitude         Float
+  priceLevel        Int      @default(2)
+  priceRange        String?
+  averageCheckAmd   Int?
+  rating            Float?
+  reviewCount       Int      @default(0)
+  visitMinutes      Int      @default(60)
+  featured          Boolean  @default(false)
+  sortOrder         Int      @default(0)
+  published         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([cityId])
+  @@index([published, featured, sortOrder])
+  @@index([priceLevel])
+}
+
+enum TravelSource {
+  ESTIMATE
+  ROUTING
+}
+
+model TravelLeg {
+  id           Int          @id @default(autoincrement())
+  fromKind     String
+  fromId       Int
+  toKind       String
+  toId         Int
+  distanceKm   Float
+  driveMinutes Int
+  source       TravelSource
+
+  @@unique([fromKind, fromId, toKind, toId])
+}
+
+model Itinerary {
+  id            Int        @id @default(autoincrement())
+  slug          String     @unique
+  city          City?      @relation(fields: [cityId], references: [id])
+  cityId        Int?
+  durationKey   String
+  interests     Interest[]
+  titleEn       String
+  titleHy       String?
+  descriptionEn String?
+  descriptionHy String?
+  published     Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  stops ItineraryStop[]
+
+  @@index([cityId])
+}
+
+model ItineraryStop {
+  id          Int       @id @default(autoincrement())
+  itinerary   Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  itineraryId Int
+  day         Int       @default(1)
+  sortOrder   Int
+  kind        String
+  refId       Int
+  noteEn      String?
+  noteHy      String?
+
+  @@index([itineraryId])
+}
+
+model Trip {
+  id            Int        @id @default(autoincrement())
+  shareCode     String     @unique
+  editTokenHash String
+  title         String
+  durationKey   String
+  interests     Interest[]
+  startKind     String
+  startRef      String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  days TripDay[]
+}
+
+model TripDay {
+  id     Int  @id @default(autoincrement())
+  trip   Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId Int
+  day    Int
+
+  stops TripStop[]
+
+  @@index([tripId])
+}
+
+model TripStop {
+  id           Int     @id @default(autoincrement())
+  tripDay      TripDay @relation(fields: [tripDayId], references: [id], onDelete: Cascade)
+  tripDayId    Int
+  sortOrder    Int
+  kind         String
+  refId        Int?
+  title        String
+  visitMinutes Int
+  driveMinutes Int
+  reason       String?
+
+  @@index([tripDayId])
 }

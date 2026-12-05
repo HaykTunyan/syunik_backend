@@ -292,6 +292,11 @@ export async function seedPlaces(client: PrismaClient = prisma) {
   for (const [index, place] of placesData.entries()) {
     const cityId = cityMap.get(place.citySlug) ?? null;
 
+    const isHistorical =
+      place.category === PlaceCategory.MONASTERY ||
+      place.category === PlaceCategory.FORTRESS ||
+      place.category === PlaceCategory.OBSERVATORY;
+
     const data = {
       slug: place.slug,
       nameEn: place.nameEn,
@@ -302,7 +307,10 @@ export async function seedPlaces(client: PrismaClient = prisma) {
       image: place.image ?? null,
       latitude: place.latitude,
       longitude: place.longitude,
+      altitudeM: place.slug === 'tatev-monastery' ? 1500 : null,
       featured: place.featured,
+      mostVisited: true,
+      historical: isHistorical,
       sortOrder: index,
       published: true,
       cityId,

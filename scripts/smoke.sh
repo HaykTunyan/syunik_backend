@@ -44,11 +44,38 @@ status "place not found"      GET /places/nope 404
 status "map markers"          GET /map/markers 200
 status "history"              GET /history 200
 status "road"                 GET /road 200
+status "road (hy)"            GET "/road?lang=hy" 200
+status "road unknown param"   GET "/road?foo=1" 400
 status "public settings"      GET /settings/public 200
 status "stats"                GET /stats 200
 status "docs (swagger)"       GET /docs 200
 status "contact invalid"      POST /contact 400 '{"name":"A","email":"bad","message":"short"}'
 status "contact honeypot"     POST /contact 201 '{"name":"Bot","email":"bot@example.com","message":"Spam message here","website":"x"}'
+status "curated trips list"   GET /trips/curated 200
+status "curated trips (goris)" GET "/trips/curated?city=goris" 200
+status "curated trip detail"  GET /trips/curated/vorotan-gorge-and-tatev 200
+status "curated trip not found" GET /trips/curated/nope 404
+status "generate trip plan"   POST /trips/generate 201 '{"timeAvailable":"HALF_DAY","interests":["NATURE","HISTORY"],"startingPoint":{"citySlug":"goris"}}'
+status "generate trip invalid" POST /trips/generate 400 '{"timeAvailable":"INVALID","interests":["NATURE"]}'
+status "save trip"            POST /trips/save 201 '{"title":"My Test Trip","timeAvailable":"1_DAY","interests":["NATURE"],"startName":"Goris","totalDistanceKm":45.2,"estimatedDurationMin":240,"itinerary":{"days":[]}}'
+status "restaurants list"     GET /restaurants 200
+status "restaurants (hy)"     GET "/restaurants?lang=hy" 200
+status "restaurants (meghri)" GET "/restaurants?city=meghri" 200
+status "restaurants (qajaran)" GET "/restaurants?city=qajaran" 200
+status "restaurants (cuisine)" GET "/restaurants?cuisine=armenian" 200
+status "restaurants (featured)" GET "/restaurants?featured=true" 200
+status "restaurants (search)" GET "/restaurants?search=khorovats" 200
+status "restaurants (minRating)" GET "/restaurants?minRating=4" 200
+status "restaurants (nearby m)" GET "/restaurants?lat=38.902&lng=46.244&radius=5000" 200
+status "restaurants (paged)"  GET "/restaurants?page=1&limit=20" 200
+status "restaurants markers"  GET /restaurants/markers 200
+status "restaurants nearby"   GET "/restaurants/nearby?place=tatev-monastery" 200
+status "restaurants filters"  GET /restaurants/filters 200
+status "restaurants recommend" GET "/restaurants/recommend?city=goris&dietary=vegetarian" 200
+status "restaurant detail"    GET /restaurants/takri-goris 200
+status "restaurant not found" GET /restaurants/nope 404
+status "restaurant bad query" GET "/restaurants?foo=1" 400
+status "restaurants admin auth" GET /admin/restaurants 401
 
 echo "== Data =="
 equals  "6 cities"                 /cities "j.length" 6
@@ -63,6 +90,18 @@ atleast "3+ road sections"         /road "j.sections.length" 3
 atleast "5+ route stops"           /road "j.route.length" 5
 atleast "3+ road tips"             /road "j.tips.length" 3
 equals  "settings has email"       /settings/public "j['contact.email']" "syunikdreams@gmail.com"
+atleast "4+ curated trips"         /trips/curated "j.length" 4
+equals  "Vorotan curated trip"     /trips/curated/vorotan-gorge-and-tatev "j.slug" "vorotan-gorge-and-tatev"
+atleast "Vorotan has 4 stops"      /trips/curated/vorotan-gorge-and-tatev "j.stops.length" 4
+atleast "6+ restaurants seeded"    /restaurants "j.items.length" 6
+equals  "restaurants total >= 8"   /restaurants "j.total >= 8" true
+equals  "nearby Meghri 5000m = 1"  "/restaurants?lat=38.902&lng=46.244&radius=5000" "j.items[0].slug" "meghri-pomegranate-orchard"
+equals  "Takri restaurant slug"    /restaurants/takri-goris "j.slug" "takri-goris"
+equals  "Takri restaurant region"  /restaurants/takri-goris "j.region" "Syunik"
+equals  "Takri restaurant street"  /restaurants/takri-goris "j.street" "26 Mashtots St"
+equals  "Takri restaurant price"   /restaurants/takri-goris "j.priceRange" '$$'
+equals  "Takri restaurant active"  /restaurants/takri-goris "j.isActive" true
+atleast "1+ nearby Tatev dining"   "/restaurants/nearby?place=tatev-monastery&radiusKm=15" "j.count" 1
 
 echo
 echo "Passed: $ok   Failed: $bad"

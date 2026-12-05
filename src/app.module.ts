@@ -8,9 +8,11 @@ import { ContactModule } from './contact/contact.module.js';
 import { HistoryModule } from './history/history.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { RestaurantsModule } from './restaurants/restaurants.module.js';
 import { RoadModule } from './roads/road.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { ShopModule } from './shop/shop.module.js';
+import { TripsModule } from './trips/trips.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,9 +24,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ContactModule,
     HistoryModule,
     PlacesModule,
+    RestaurantsModule,
     RoadModule,
     SettingsModule,
     ShopModule,
+    TripsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
