@@ -6,7 +6,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Lang, pick, pickList, pickOpt } from '../common/lang.js';
-import { estimateDriveMinutes, haversineKm } from '../trips/trips.engine.js';
+import { estimateDriveMinutes, haversineKm } from '../common/geo.js';
 import {
   QueryNearbyRestaurantsDto,
   QueryRestaurantMarkersDto,

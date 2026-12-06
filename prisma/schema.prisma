@@ -96,6 +96,7 @@ model Place {
   heritageCards HeritageCard[]
   tripStops     CuratedTripStop[]
   interests     PlaceInterest[]
+  visitedBy     TravelerVisitedPlace[]
 
   @@index([cityId])
 }
@@ -132,25 +133,53 @@ model HeritageCard {
 }
 
 model Hotel {
-  id          Int      @id @default(autoincrement())
-  name        String
-  stars       Int      @default(4)
-  address     String
-  phone       String?
-  priceFrom   Int
-  priceTo     Int
-  currency    String   @default("USD")
-  score       Float
-  reviewCount Int      @default(0)
-  amenitiesEn String[] @default([])
-  amenitiesHy String[] @default([])
-  bookingUrl  String?
-  sortOrder   Int      @default(0)
-  published   Boolean  @default(true)
-  city        City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  cityId      Int
+  id            Int      @id @default(autoincrement())
+  slug          String?  @unique
+  name          String
+  nameHy        String?
+  shortEn       String?
+  shortHy       String?
+  descriptionEn String?
+  descriptionHy String?
+  stars         Int      @default(4)
+  propertyType  String   @default("HOTEL")
+  address       String
+  addressHy     String?
+  streetEn      String?
+  streetHy      String?
+  regionEn      String   @default("Syunik")
+  regionHy      String?  @default("Սյունիք")
+  phone         String?
+  email         String?
+  website       String?
+  instagram     String?
+  image         String?
+  images        String[] @default([])
+  latitude      Float?
+  longitude     Float?
+  priceFrom     Int
+  priceTo       Int
+  currency      String   @default("USD")
+  score         Float
+  reviewCount   Int      @default(0)
+  amenitiesEn   String[] @default([])
+  amenitiesHy   String[] @default([])
+  tags          String[] @default([])
+  checkInTime   String?
+  checkOutTime  String?
+  roomsCount    Int?
+  bookingUrl    String?
+  featured      Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  published     Boolean  @default(true)
+  city          City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  cityId        Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
 
   @@index([cityId])
+  @@index([published, featured, sortOrder])
+  @@index([stars, score])
 }
 
 model CityAttraction {
@@ -535,4 +564,113 @@ model TripStop {
   reason       String?
 
   @@index([tripDayId])
+}
+
+enum FavoriteTargetType {
+  PLACE
+  CITY
+  RESTAURANT
+  HOTEL
+  CURATED_TRIP
+}
+
+model Traveler {
+  id                   Int        @id @default(autoincrement())
+  clientId             String     @unique
+  name                 String
+  avatarUrl            String?
+  bio                  String?
+  homeCity             String?
+  preferredLang        String     @default("en")
+  preferredPace        String     @default("BALANCED")
+  preferredInterests   Interest[] @default([])
+  dietaryPreferences   String[]   @default([])
+  budgetLevel          Int?
+  notificationsEnabled Boolean    @default(true)
+  marketingOptIn       Boolean    @default(false)
+  distanceUnit         String     @default("km")
+  lastActiveAt         DateTime   @default(now())
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  sessions       TravelerSession[]
+  favorites      TravelerFavorite[]
+  visitedPlaces  TravelerVisitedPlace[]
+  recentlyViewed TravelerRecentlyViewed[]
+  pushDevices    TravelerPushDevice[]
+}
+
+model TravelerSession {
+  id               Int       @id @default(autoincrement())
+  traveler         Traveler  @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  travelerId       Int
+  refreshTokenHash String    @unique
+  deviceName       String?
+  platform         String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  @@index([travelerId])
+  @@index([expiresAt])
+}
+
+model TravelerFavorite {
+  id         Int                @id @default(autoincrement())
+  traveler   Traveler           @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  travelerId Int
+  targetType FavoriteTargetType
+  targetId   Int
+  targetSlug String
+  note       String?
+  createdAt  DateTime           @default(now())
+
+  @@unique([travelerId, targetType, targetId])
+  @@index([travelerId, createdAt])
+}
+
+model TravelerVisitedPlace {
+  id         Int      @id @default(autoincrement())
+  traveler   Traveler @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  travelerId Int
+  place      Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  placeId    Int
+  visitedAt  DateTime @default(now())
+  rating     Int?
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([travelerId, placeId])
+  @@index([travelerId, visitedAt])
+  @@index([placeId])
+}
+
+model TravelerRecentlyViewed {
+  id         Int                @id @default(autoincrement())
+  traveler   Traveler           @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  travelerId Int
+  targetType FavoriteTargetType
+  targetId   Int
+  targetSlug String
+  viewedAt   DateTime           @default(now())
+
+  @@unique([travelerId, targetType, targetId])
+  @@index([travelerId, viewedAt])
+}
+
+model TravelerPushDevice {
+  id         Int      @id @default(autoincrement())
+  traveler   Traveler @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  travelerId Int
+  token      String   @unique
+  platform   String
+  deviceId   String?
+  appVersion String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([travelerId, active])
 }

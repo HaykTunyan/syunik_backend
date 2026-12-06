@@ -76,6 +76,24 @@ status "restaurant detail"    GET /restaurants/takri-goris 200
 status "restaurant not found" GET /restaurants/nope 404
 status "restaurant bad query" GET "/restaurants?foo=1" 400
 status "restaurants admin auth" GET /admin/restaurants 401
+status "hotels list"          GET /hotels 200
+status "hotels (hy)"          GET "/hotels?lang=hy" 200
+status "hotels (kapan)"       GET "/hotels?city=kapan" 200
+status "hotels (goris)"       GET "/hotels?city=goris" 200
+status "hotels (guesthouse)"  GET "/hotels?propertyType=GUESTHOUSE" 200
+status "hotels (minScore)"    GET "/hotels?minScore=9" 200
+status "hotels (maxPrice)"    GET "/hotels?maxPrice=60" 200
+status "hotels (search)"      GET "/hotels?search=sauna" 200
+status "hotels (nearby m)"    GET "/hotels?lat=38.902&lng=46.244&radius=5000" 200
+status "hotels (paged)"       GET "/hotels?page=1&limit=20" 200
+status "hotels markers"       GET /hotels/markers 200
+status "hotels nearby"        GET "/hotels/nearby?place=tatev-monastery" 200
+status "hotels filters"       GET /hotels/filters 200
+status "hotels recommend"     GET "/hotels/recommend?city=kapan&amenity=sauna" 200
+status "hotel detail"         GET /hotels/syunik-hotel-kapan 200
+status "hotel not found"      GET /hotels/nope 404
+status "hotel bad query"      GET "/hotels?foo=1" 400
+status "hotels admin auth"    GET /admin/hotels 401
 
 echo "== Data =="
 equals  "6 cities"                 /cities "j.length" 6
@@ -102,6 +120,11 @@ equals  "Takri restaurant street"  /restaurants/takri-goris "j.street" "26 Masht
 equals  "Takri restaurant price"   /restaurants/takri-goris "j.priceRange" '$$'
 equals  "Takri restaurant active"  /restaurants/takri-goris "j.isActive" true
 atleast "1+ nearby Tatev dining"   "/restaurants/nearby?place=tatev-monastery&radiusKm=15" "j.count" 1
+atleast "10+ hotels seeded"        /hotels "j.items.length" 10
+equals  "hotels total >= 11"       /hotels "j.total >= 11" true
+equals  "Syunik Hotel slug"        /hotels/syunik-hotel-kapan "j.slug" "syunik-hotel-kapan"
+equals  "nearby Meghri hotel 5km"  "/hotels?lat=38.902&lng=46.244&radius=5000" "j.items[0].slug" "meghri-garden-guesthouse"
+atleast "1+ nearby Tatev stays"    "/hotels/nearby?place=tatev-monastery&radiusKm=15" "j.count" 1
 
 echo
 echo "Passed: $ok   Failed: $bad"

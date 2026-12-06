@@ -6,6 +6,7 @@ import { seedSettings } from './seed-settings.js';
 import { seedShop } from './seed-shop.js';
 import { seedTrips } from './seed-trips.js';
 import { seedRestaurants } from './seed-restaurants.js';
+import { seedHotels } from './seed-hotels.js';
 
 const prisma = new PrismaClient();
 
@@ -256,6 +257,7 @@ async function main() {
     await seedShop(prisma);
     await seedTrips(prisma);
     await seedRestaurants(prisma);
+    await seedHotels(prisma);
     console.log('Seed finished');
 }
 
