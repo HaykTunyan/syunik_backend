@@ -94,6 +94,8 @@ status "hotel detail"         GET /hotels/syunik-hotel-kapan 200
 status "hotel not found"      GET /hotels/nope 404
 status "hotel bad query"      GET "/hotels?foo=1" 400
 status "hotels admin auth"    GET /admin/hotels 401
+status "users me unauth"      GET /users/me 401
+status "users register bad"   POST /users/register 400 '{"name":"Aram","clientId":"not-a-uuid"}'
 
 echo "== Data =="
 equals  "6 cities"                 /cities "j.length" 6
@@ -125,6 +127,44 @@ equals  "hotels total >= 11"       /hotels "j.total >= 11" true
 equals  "Syunik Hotel slug"        /hotels/syunik-hotel-kapan "j.slug" "syunik-hotel-kapan"
 equals  "nearby Meghri hotel 5km"  "/hotels?lat=38.902&lng=46.244&radius=5000" "j.items[0].slug" "meghri-garden-guesthouse"
 atleast "1+ nearby Tatev stays"    "/hotels/nearby?place=tatev-monastery&radiusKm=15" "j.count" 1
+
+echo "== Traveler flow =="
+TRAVELER_UUID=$(node -e "console.log(require('node:crypto').randomUUID())")
+REG_JSON=$(curl -s -X POST -H "Content-Type: application/json" -d "{\"name\":\"Smoke Traveler\",\"clientId\":\"$TRAVELER_UUID\"}" "$BASE/users/register")
+T_ACCESS=$(printf '%s' "$REG_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log(JSON.parse(d).accessToken||'')}catch{}})")
+T_REFRESH=$(printf '%s' "$REG_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log(JSON.parse(d).refreshToken||'')}catch{}})")
+[ -n "$T_ACCESS" ] && [ -n "$T_REFRESH" ]; report "traveler register tokens" $? "missing tokens"
+
+ME_CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $T_ACCESS" "$BASE/users/me")
+[ "$ME_CODE" = "200" ]; report "traveler get me" $? "got $ME_CODE, expected 200"
+
+PREF_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH -H "Authorization: Bearer $T_ACCESS" -H "Content-Type: application/json" -d '{"preferredLang":"hy","preferredPace":"RELAXED","preferredInterests":["NATURE","HISTORY"]}' "$BASE/users/me/preferences")
+[ "$PREF_CODE" = "200" ]; report "traveler update preferences" $? "got $PREF_CODE, expected 200"
+
+FAV_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $T_ACCESS" -H "Content-Type: application/json" -d '{"targetType":"PLACE","targetSlug":"tatev-monastery"}' "$BASE/users/me/favorites")
+[ "$FAV_CODE" = "201" ]; report "traveler add favorite" $? "got $FAV_CODE, expected 201"
+
+VIS_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $T_ACCESS" -H "Content-Type: application/json" -d '{"placeSlug":"tatev-monastery","rating":5}' "$BASE/users/me/visited")
+[ "$VIS_CODE" = "201" ]; report "traveler add visited place" $? "got $VIS_CODE, expected 201"
+
+RV_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $T_ACCESS" -H "Content-Type: application/json" -d '{"targetType":"HOTEL","targetSlug":"syunik-hotel-kapan"}' "$BASE/users/me/recently-viewed")
+[ "$RV_CODE" = "201" ]; report "traveler record recently viewed" $? "got $RV_CODE, expected 201"
+
+DEV_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $T_ACCESS" -H "Content-Type: application/json" -d "{\"token\":\"ExponentPushToken[smoke-$TRAVELER_UUID]\",\"platform\":\"ios\"}" "$BASE/users/me/devices")
+[ "$DEV_CODE" = "201" ]; report "traveler register push device" $? "got $DEV_CODE, expected 201"
+
+EXP_OK=$(curl -s -H "Authorization: Bearer $T_ACCESS" "$BASE/users/me/export" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.favorites.length>=1 && j.visitedPlaces.length>=1 && j.recentlyViewed.length>=1 && j.pushDevices.length>=1)}catch{console.log('false')}})")
+[ "$EXP_OK" = "true" ]; report "traveler data export" $? "export check failed"
+
+REF_JSON=$(curl -s -X POST -H "Content-Type: application/json" -d "{\"refreshToken\":\"$T_REFRESH\"}" "$BASE/users/refresh")
+T_ACCESS2=$(printf '%s' "$REF_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log(JSON.parse(d).accessToken||'')}catch{}})")
+[ -n "$T_ACCESS2" ]; report "traveler refresh token" $? "missing refreshed access token"
+
+DEL_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE -H "Authorization: Bearer $T_ACCESS2" "$BASE/users/me")
+[ "$DEL_CODE" = "200" ]; report "traveler delete account" $? "got $DEL_CODE, expected 200"
+
+AFTER_DEL=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $T_ACCESS2" "$BASE/users/me")
+[ "$AFTER_DEL" = "401" ]; report "traveler deleted token rejected" $? "got $AFTER_DEL, expected 401"
 
 echo
 echo "Passed: $ok   Failed: $bad"

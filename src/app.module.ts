@@ -14,6 +14,7 @@ import { RoadModule } from './roads/road.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { ShopModule } from './shop/shop.module.js';
 import { TripsModule } from './trips/trips.module.js';
+import { UsersModule } from './users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -31,6 +32,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SettingsModule,
     ShopModule,
     TripsModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

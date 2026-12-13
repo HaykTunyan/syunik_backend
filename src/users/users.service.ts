@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { FavoriteTargetType, Prisma, Traveler } from '@prisma/client';
+import type { FavoriteTargetType, Traveler } from '@prisma/client';
 import { Lang, pick, pickOpt } from '../common/lang.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -43,7 +43,7 @@ interface ResolvedTarget {
   targetSlug: string;
 }
 
-interface EnrichedTargetSummary {
+export interface EnrichedTargetSummary {
   slug: string;
   title: string;
   subtitle: string | null;
