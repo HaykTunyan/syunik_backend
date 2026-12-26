@@ -33,6 +33,7 @@ type InquiryMailRow = {
   language: string;
   source: string;
   consentToShare: boolean;
+  status: InquiryStatus;
 };
 
 type AirportMailTarget = {

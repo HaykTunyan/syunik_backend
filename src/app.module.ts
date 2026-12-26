@@ -7,6 +7,7 @@ import { CitiesModule } from './cities/cities.module.js';
 import { ContactModule } from './contact/contact.module.js';
 import { HistoryModule } from './history/history.module.js';
 import { HotelsModule } from './hotels/hotels.module.js';
+import { MediaModule } from './media/media.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RestaurantsModule } from './restaurants/restaurants.module.js';
@@ -26,6 +27,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ContactModule,
     HistoryModule,
     HotelsModule,
+    MediaModule,
     PlacesModule,
     RestaurantsModule,
     RoadModule,

@@ -13,6 +13,72 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+enum MediaRole {
+  COVER
+  GALLERY
+  THUMBNAIL
+  MENU
+  MAP
+  PROFILE
+  OTHER
+}
+
+enum MediaEntityType {
+  CITY
+  PLACE
+  RESTAURANT
+  HOTEL
+  PRODUCT
+  TRIP
+  USER
+  HISTORY
+  ROAD
+  OTHER
+}
+
+model Media {
+  id               Int               @id @default(autoincrement())
+  type             MediaType
+  filename         String
+  originalFilename String?
+  url              String
+  mimeType         String?
+  storageKey       String?
+  size             Int?
+  width            Int?
+  height           Int?
+  duration         Int?
+  alt              String?
+  caption          String?
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  attachments      MediaAttachment[]
+}
+
+model MediaAttachment {
+  id         Int             @id @default(autoincrement())
+  media      Media           @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  mediaId    Int
+  entityType MediaEntityType
+  entityId   Int
+  role       MediaRole       @default(GALLERY)
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+
+  @@unique([mediaId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@index([entityType, entityId, role, sortOrder])
+}
+
 model City {
   id          Int      @id @default(autoincrement())
   slug        String   @unique
