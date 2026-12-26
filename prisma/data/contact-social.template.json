@@ -1,0 +1,12 @@
+{
+  "_readme": "Copy this file to prisma/data/contact-social.json and populate links with verified social URLs. Allowed platforms: TIKTOK, INSTAGRAM, FACEBOOK, PINTEREST, TWITTER, YOUTUBE, TELEGRAM, WHATSAPP.",
+  "_example": {
+    "note": "EXAMPLE ONLY - do not seed as real data",
+    "platform": "INSTAGRAM",
+    "label": "EXAMPLE",
+    "url": "https://example.com/EXAMPLE",
+    "sortOrder": 1,
+    "published": true
+  },
+  "links": []
+}

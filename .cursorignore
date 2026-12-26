@@ -1,0 +1,14 @@
+
+node_modules/
+dist/
+coverage/
+.next/
+*.log
+.env
+.env.*
+package-lock.json
+knowledge/chunks.json
+
+
+
+

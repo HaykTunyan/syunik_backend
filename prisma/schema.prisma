@@ -47,6 +47,7 @@ model City {
   curatedTrips CuratedTrip[]
   restaurants  Restaurant[]
   itineraries  Itinerary[]
+  airports     Airport[]
 }
 
 enum PlaceCategory {
@@ -233,15 +234,61 @@ model RoadTip {
   sortOrder Int     @default(0)
 }
 
+enum ContactTopic {
+  QUESTION
+  SUGGESTION
+  PARTNERSHIP
+  SUPPORT
+  OTHER
+}
+
+enum ContactStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  SPAM
+}
+
 model ContactMessage {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String
-  message   String
-  handled   Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id               Int           @id @default(autoincrement())
+  name             String
+  email            String
+  message          String
+  handled          Boolean       @default(false)
+  topic            ContactTopic  @default(OTHER)
+  status           ContactStatus @default(NEW)
+  phone            String?
+  subject          String?
+  language         String        @default("en")
+  source           String        @default("WEB")
+  travelerPublicId String?
+  adminNote        String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @default(now()) @updatedAt
 
   @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model WorkingHours {
+  id        Int     @id @default(autoincrement())
+  dayOfWeek Int     @unique
+  opensAt   String?
+  closesAt  String?
+  closed    Boolean @default(false)
+}
+
+model SocialLink {
+  id        Int      @id @default(autoincrement())
+  platform  String
+  label     String?
+  url       String
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([platform, url])
 }
 
 model SiteSetting {
@@ -673,4 +720,72 @@ model TravelerPushDevice {
   updatedAt  DateTime @updatedAt
 
   @@index([travelerId, active])
+}
+
+enum InquiryStatus {
+  NEW
+  FORWARDED
+  RESOLVED
+  SPAM
+}
+
+model Airport {
+  id              Int              @id @default(autoincrement())
+  slug            String           @unique
+  nameEn          String
+  nameHy          String?
+  cityId          Int?
+  city            City?            @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  locationEn      String
+  locationHy      String?
+  addressEn       String
+  addressHy       String?
+  schedulingPhone String?
+  email           String?
+  opensAt         String?
+  closesAt        String?
+  openDays        Int[]            @default([])
+  hoursNoteEn     String?
+  hoursNoteHy     String?
+  flightsInfoEn   String?
+  flightsInfoHy   String?
+  flightDays      Int[]            @default([])
+  flightRoutes    String[]         @default([])
+  contactPromptEn String?
+  contactPromptHy String?
+  latitude        Float?
+  longitude       Float?
+  images          String[]         @default([])
+  verified        Boolean          @default(false)
+  lastVerifiedAt  DateTime?
+  published       Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  inquiries       AirportInquiry[]
+}
+
+model AirportInquiry {
+  id                 Int           @id @default(autoincrement())
+  airport            Airport       @relation(fields: [airportId], references: [id], onDelete: Cascade)
+  airportId          Int
+  name               String
+  email              String?
+  phone              String?
+  message            String
+  travelDate         DateTime?
+  passengers         Int?
+  language           String        @default("en")
+  source             String        @default("APP")
+  travelerPublicId   String?
+  consentToShare     Boolean       @default(false)
+  consentAt          DateTime?
+  status             InquiryStatus @default(NEW)
+  teamNotified       Boolean       @default(false)
+  forwardedToAirport Boolean       @default(false)
+  adminNote          String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([airportId, createdAt])
+  @@index([status, createdAt])
 }

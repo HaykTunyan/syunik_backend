@@ -3,10 +3,12 @@ import { seedPlaces } from './seed-places.js';
 import { seedHistory } from './seed-history.js';
 import { seedRoad } from './seed-road.js';
 import { seedSettings } from './seed-settings.js';
+import { seedContact } from './seed-contact.js';
 import { seedShop } from './seed-shop.js';
 import { seedTrips } from './seed-trips.js';
 import { seedRestaurants } from './seed-restaurants.js';
 import { seedHotels } from './seed-hotels.js';
+import { seedAirport } from './seed-airport.js';
 
 const prisma = new PrismaClient();
 
@@ -250,10 +252,12 @@ async function seedKapan() {
 async function main() {
     await seedCities();
     await seedKapan();
+    await seedAirport(prisma);
     await seedPlaces(prisma);
     await seedHistory(prisma);
     await seedRoad(prisma);
     await seedSettings(prisma);
+    await seedContact(prisma);
     await seedShop(prisma);
     await seedTrips(prisma);
     await seedRestaurants(prisma);

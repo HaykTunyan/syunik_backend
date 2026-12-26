@@ -1,3 +1,10 @@
 ---
+description: Project rules for syunik_backend
 alwaysApply: true
 ---
+- NestJS 12, ESM: relative imports must end in .js
+- Prisma 6 + PostgreSQL; keep integer ids and latitude/longitude names
+- Make only the change I ask for; do not rewrite or reformat other code
+- Keep answers short; no long explanations unless asked
+- Never run prisma migrate reset; never print or commit secrets
+- Read only the files named in the task
